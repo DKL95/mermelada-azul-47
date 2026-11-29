@@ -26,6 +26,7 @@ import { decoracion } from './local.js';
 import { empezarSinFin, puedeJugarSinFin, rendirse } from './sinfin.js';
 import { abrirMultijugador } from './sala.js';
 import { salirCoop } from './coop.js';
+import { rendirseDuelo } from './duelo.js';
 import { PESOS, NOMBRES_PARTES } from './calificacion.js';
 import { crepaDoblada, iconosPedido, iconoIngrediente } from './dibujos.js';
 import { IMPACIENCIA, SE_VA, GRACIAS, alAzar } from './data/mensajes.js';
@@ -87,7 +88,7 @@ export function montar(contenedor) {
     abrirTienda();
   });
   raiz.querySelector('#btn-boutique').addEventListener('click', () => abrirBoutique());
-  raiz.querySelector('#btn-rendirse').addEventListener('click', () => { sonidos.click(); if (estado().coop) salirCoop(); else rendirse(); });
+  raiz.querySelector('#btn-rendirse').addEventListener('click', () => { sonidos.click(); if (estado().coop) salirCoop(); else if (estado().duelo) rendirseDuelo(); else rendirse(); });
   raiz.querySelector('#barra-bebidas').addEventListener('click', prepararBebida);
   raiz.querySelector('#svg-mostrador').addEventListener('click', (ev) => { if (ev.target.closest('#perrita')) acariciarPerrita(); });
   pintarDecorado();
@@ -151,7 +152,7 @@ function pintarChef() {
 function sincronizar() {
   pintarAvisoZona();
   pintarChef();
-  raiz.querySelector('#btn-rendirse').hidden = !((estado().sinfin || estado().coop) && juego.abierto);
+  raiz.querySelector('#btn-rendirse').hidden = !((estado().sinfin || estado().coop || estado().duelo) && juego.abierto);
   $zona.classList.toggle('cinco-lugares', lugares() > 3);
   const vivos = new Set(juego.clientes.map((c) => c.id));
 
@@ -402,7 +403,8 @@ function animarCobro({ cliente, total, puntos, resultado, bonos, faltoBebida, qu
   // Texto "+$85" flotando
   const txt = document.createElement('div');
   txt.className = 'texto-cobro';
-  txt.textContent = estado().sinfin ? t('+{n} pts', { n: puntos.toLocaleString('es-MX') }) : '+' + dinero(total);
+  const enPuntos = estado().sinfin || estado().duelo?.modo === 'puntos';
+  txt.textContent = enPuntos ? t('+{n} pts', { n: puntos.toLocaleString('es-MX') }) : '+' + dinero(total);
   txt.style.left = ox + 'px';
   txt.style.top = oy + 'px';
   app.appendChild(txt);

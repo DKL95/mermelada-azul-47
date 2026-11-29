@@ -425,3 +425,23 @@
   padding: 8px 12px; border-radius: var(--radio-chico); background: var(--blanco); font-size: 14px; font-weight: 600;
 }
 .perfil-enlinea .btn { min-height: 40px; }
+
+/* ----- Duelo (duelo.js) ----- */
+.marcador-duelo {
+  position: absolute; z-index: 30; left: 50%; top: calc(var(--alto-barra-sup) + env(safe-area-inset-top, 0px) + 6px); transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 24px);
+  padding: 5px 12px; border-radius: 999px; background: rgba(27, 42, 85, 0.88); color: #FFFFFF;
+  font-size: 13px; white-space: nowrap; pointer-events: none; box-shadow: var(--sombra);
+}
+.marcador-duelo span { min-width: 0; overflow: hidden; text-overflow: ellipsis; opacity: 0.8; }
+.marcador-duelo span.va-ganando { opacity: 1; color: #FFD84D; }
+.marcador-duelo i { font-style: normal; }
+.duelo-final { display: flex; align-items: stretch; gap: 8px; }
+.duelo-final > div {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 10px 6px; border-radius: var(--radio-chico); background: var(--blanco); text-align: center;
+}
+.duelo-final > div.ganador { box-shadow: inset 0 0 0 3px #F6B93B; }
+.duelo-final small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto-suave); }
+.duelo-final b { font-size: 22px; }
+.duelo-final > i { align-self: center; font-style: normal; font-size: 22px; }

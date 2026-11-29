@@ -144,6 +144,12 @@ export function registrarSinFin({ puntos, crepas, segundos }) {
   formar({ tabla: 'sinfin', puntos: limitar(puntos, 1000000), crepas: limitar(crepas, 5000), segundos: limitar(segundos, 86400) });
 }
 
+/** Al terminar un duelo con un amigo (duelo.js). resultado: 'gano' | 'empate' | 'perdio'. */
+export function registrarDuelo({ resultado, modo }) {
+  if (!activa() || !['gano', 'empate', 'perdio'].includes(resultado) || !['dinero', 'puntos'].includes(modo)) return;
+  formar({ tabla: 'duelos', resultado, modo });
+}
+
 /** Al terminar el día: lo formamos en la fila y tratamos de mandarlo. */
 function registrarDia() {
   if (!activa()) return;
@@ -313,6 +319,11 @@ const VISTAS = {
     orden: 'mejor',
     sub: (f) => `${t('{n} crepas', { n: f.crepas })} · ${f.partidas === 1 ? t('{n} partida', { n: 1 }) : t('{n} partidas', { n: f.partidas })}`,
     vacio: `${t('¡Juega el modo sin fin para estrenar esta tabla!')} ♾️` },
+  // Victorias en duelos con amigos (supabase-v6.sql)
+  duelos: { tabla: 'tabla_duelos', columnas: 'jugador_id,nombre,victorias,duelos',
+    valor: (f) => (f.victorias === 1 ? t('{n} victoria', { n: 1 }) : t('{n} victorias', { n: f.victorias })), orden: 'victorias',
+    sub: (f) => (f.duelos === 1 ? t('{n} duelo', { n: 1 }) : t('{n} duelos', { n: f.duelos })),
+    vacio: `${t('¡Reta a alguien a un duelo para estrenar esta tabla!')} ⚔️` },
   // Solo lo de esta semana (empieza el lunes)
   semana: { tabla: 'tabla_semanal', columnas: 'jugador_id,nombre,semana,mejor_dia,dias', valor: (f) => dinero(f.semana),
     orden: 'semana', sub: (f) => (f.dias === 1 ? t('{n} día esta semana', { n: 1 }) : t('{n} días esta semana', { n: f.dias })),
@@ -375,6 +386,7 @@ async function leerTabla(v) {
     return await consulta(`${v.columnas},personaje`);
   } catch (err) {
     if (v.tabla === 'tabla_semanal' && /tabla_semanal|PGRST205|42P01/i.test(err.message)) return semanaSinVista();
+    if (v.tabla === 'tabla_duelos' && /tabla_duelos|PGRST205|42P01/i.test(err.message)) return []; // falta supabase-v6.sql
     if (!/personaje/i.test(err.message)) throw err;
     return consulta(v.columnas);
   }
@@ -431,13 +443,14 @@ async function abrirPerfil(fila) {
 
   // De la tabla ya leída, o se pide solo lo de este jugador
   const deCache = (tabla) => cache[tabla]?.find((f) => f.jugador_id === id);
-  const [dias, semana, sinfin, perfil] = await Promise.all([
+  const [dias, semana, sinfin, perfil, duelos] = await Promise.all([
     deCache('tabla_jugadores') ?? leerDe('tabla_jugadores', 'mejor_dia', id).catch(() => null),
     deCache('tabla_semanal') ?? leerDe('tabla_semanal', 'semana', id).catch(() => null),
     deCache('tabla_sinfin') ?? leerDe('tabla_sinfin', 'mejor', id).catch(() => null),
     // Tus números salen de este teléfono (los de la base pueden ir atrasados)
     soyYo ? perfilParaTabla()
       : leerDe('perfiles', 'dinero,dinero_total,logros,dia,vendidas', id, '&order=creado.desc').catch(() => null),
+    deCache('tabla_duelos') ?? leerDe('tabla_duelos', 'victorias,duelos', id).catch(() => null),
   ]);
   if (!cont.isConnected) return; // ya la cerró
 
@@ -454,6 +467,7 @@ async function abrirPerfil(fila) {
   if (dias) lista.push(dato('🏆', t('Mejor día'), dinero(dias.mejor_dia)));
   if (semana) lista.push(dato('📅', t('Esta semana'), dinero(semana.semana)));
   if (sinfin) lista.push(dato('♾️', t('Sin fin'), t('{n} pts', { n: numero(sinfin.mejor) })));
+  if (duelos) lista.push(dato('⚔️', t('Duelos ganados'), `${numero(duelos.victorias)} / ${numero(duelos.duelos)}`));
   datos.innerHTML = `
     ${lista.length ? `<ul class="perfil-lista">${lista.join('')}</ul>` : ''}
     ${perfil ? '' : `<p class="ajuste-nota perfil-nota">${t('Su dinero y sus logros aparecen cuando juegue con la versión nueva.')}</p>`}`;
@@ -473,6 +487,7 @@ export async function abrirRanking({ conservar = false } = {}) {
       <button data-valor="total">${t('Acumulado')}</button>
       <button data-valor="semana">📅 ${t('Semana')}</button>
       <button data-valor="sinfin">♾️ ${t('Sin fin')}</button>
+      <button data-valor="duelos">⚔️ ${t('Duelos')}</button>
     </div>
     <div id="rk-cuerpo" class="ranking-cuerpo"><p class="ranking-vacio">${t('Cargando…')} ⏳</p></div>
     <p class="ranking-enlinea" hidden></p>

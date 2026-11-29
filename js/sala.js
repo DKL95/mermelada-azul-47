@@ -276,6 +276,7 @@ async function mostrarSala() {
     if (s.anfitrion || s.cerrada) return;
     s.modo = modoValido(d?.modo) || s.modo;
     s.dia = Number(d?.dia) || 1;
+    s.agenda = d?.agenda || null; // duelo: los clientes del día (los arma el anfitrión)
     s.empezo = true;
     cerrarModal({ forzar: true });
   });
@@ -294,7 +295,8 @@ async function mostrarSala() {
     botones.push({ texto: `${t('Empezar')} ▶️`, clase: 'btn-primario', valor: 'empezar', alTocar: () => {
       if (!s.completa()) { aviso(t('Falta el otro jugador')); return false; }
       s.dia = estado().dia; // se juega con el día del anfitrión
-      s.canal.enviar('empezar', { modo: s.modo, dia: s.dia });
+      // En los duelos, el aviso de empezar lo manda duelo.js junto con los clientes del día
+      if (s.modo === 'coop') s.canal.enviar('empezar', { modo: s.modo, dia: s.dia });
       s.empezo = true;
       return true;
     } });
@@ -316,14 +318,8 @@ async function empezarPartida(s) {
     iniciarCoop(s, { dia: s.dia });
     return;
   }
-  // Los duelos llegan en la siguiente fase; por ahora solo se confirma que se conectaron.
-  const m = MODOS[s.modo] || MODOS.coop;
-  s.salir();
-  await mostrarModal({
-    titulo: `${m.emoji} ${m.nombre()}`,
-    contenido: `<p style="text-align:center">${t('¡Se conectaron los dos! 🎉 El juego en pareja llega en la siguiente actualización.')}</p>`,
-    botones: [{ texto: t('¡Va!'), clase: 'btn-primario' }],
-  });
+  const { iniciarDuelo } = await import('./duelo.js');
+  iniciarDuelo(s, { dia: s.dia, agenda: s.agenda });
 }
 
 // ---------- Invitaciones ----------

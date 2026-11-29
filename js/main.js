@@ -72,7 +72,7 @@ function pintarBarra(e) {
     $('#valor-dinero').textContent = dinero(e.dinero);
     ultimo.dinero = e.dinero;
   }
-  const dia = e.coop ? '🤝' : e.dia; // en co-op no es un día de tu partida
+  const dia = e.coop ? '🤝' : e.duelo ? '⚔️' : e.dia; // en co-op y duelo no es un día de tu partida
   if (ultimo.dia !== dia) {
     $('#valor-dia').textContent = dia;
     ultimo.dia = dia;

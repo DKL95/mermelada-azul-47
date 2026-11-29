@@ -12,10 +12,13 @@
      on('bebidas', fn)   cambió lo que hay en la barra de bebidas
      on('finDia', fn)    terminó el día
      on('finCoop', fn)   terminó el día en co-op (coop.js; en lugar de finDia)
+     on('finDuelo', fn)  terminó el día de un duelo (duelo.js; en lugar de finDia)
 
    Co-op (coop.js pone juego.red): el anfitrión lleva el reloj y los
    clientes; el invitado solo los muestra y le manda sus acciones
    (tomar pedido, entregar una crepa de su charola).
+   Duelo (duelo.js pone juego.agenda): cada quien juega su día, pero
+   los clientes llegan de una lista que es igual para los dos.
    ============================================================ */
 import { CONFIG } from './config.js';
 import { estado, actualizar, hoyNuevo } from './state.js';
@@ -52,6 +55,7 @@ export const juego = {
   enHoraPico: false,
   forzarTipo: null,   // el siguiente cliente será de este tipo (famosa o pruebas)
   red: null,          // co-op: { rol: 'anfitrion'|'invitado', yo, enviar(evento, datos) } (coop.js)
+  agenda: null,       // duelo: [{ t: segundo del día, c: cliente }] en orden de llegada (duelo.js)
 };
 
 const oyentes = {};
@@ -262,7 +266,15 @@ export function cobrar(c, enCharola, quien = null) {
     e.reputacion = limitar(e.reputacion + cambio);
 
     guardarResena(e, c, r);
-    if (e.sinfin || e.coop) return; // los logros del sin fin se revisan al terminar la partida (sinfin.js); en co-op no hay
+    if (e.duelo) {
+      const d = e.duelo;
+      d.racha = r.pct >= 90 ? d.racha + 1 : 0;
+      puntos = puntosDe(r.pct, d.racha);
+      d.puntos += puntos;
+      d.crepas += 1;
+      if (r.pct >= 95) d.perfectas += 1;
+    }
+    if (e.sinfin || e.coop || e.duelo) return; // los logros del sin fin se revisan al terminar la partida (sinfin.js); en co-op no hay
     logros = revisarLogros(e, { momento: 'entrega' });
     e.hoy.logros.push(...logros.map((l) => l.id));
   });
@@ -321,7 +333,8 @@ window.addEventListener('modal:cerrado', () => { juego.pausas = Math.max(0, jueg
 
 // ---------- Ciclo principal ----------
 
-function intervaloLlegada() {
+/** Segundos hasta el siguiente cliente. pico: forzar si es hora pico (para armar la agenda del duelo). */
+export function intervaloLlegada(pico = juego.enHoraPico) {
   const e = estado();
   // Sin fin: cada vez más seguido (de ~24 s hasta 7 s)
   if (e.sinfin) return Math.max(7, 24 - e.sinfin.segundos / 20) * (0.85 + Math.random() * 0.3);
@@ -333,7 +346,7 @@ function intervaloLlegada() {
   // Buena reputación = más clientes (5★ → 25% más seguido; 1★ → 20% menos)
   seg *= 1.25 - 0.1 * e.reputacion;
   seg *= multIntervalo(e) * (evento(e.evento)?.llegadas || 1);
-  if (juego.enHoraPico) seg *= HORA_PICO.llegadas;
+  if (pico) seg *= HORA_PICO.llegadas;
   if (juego.red) seg *= 0.65; // co-op: son dos cocinando
   return Math.max(juego.red ? 6 : 8, seg);
 }
@@ -352,7 +365,7 @@ function ciclo(ahora) {
   ultimo = ahora;
   if (!juego.abierto || document.hidden) return;
   // En co-op el día no se pausa con las ventanas (el otro sigue jugando)
-  if (juego.pausas > 0 && !juego.red) return;
+  if (juego.pausas > 0 && !juego.red && !juego.agenda) return;
   if (juego.red?.rol === 'invitado') { cicloInvitado(dt); return; }
 
   // Reloj del día (se guarda cada medio segundo, no en cada cuadro)
@@ -399,8 +412,25 @@ function ciclo(ahora) {
     juego.proximaLlegada = Math.min(juego.proximaLlegada, 3);
   }
 
+  // Duelo: llegan los de la agenda, a su hora (si no hay lugar, esperan a que se libere)
+  if (juego.agenda) {
+    const sig = juego.agenda[0];
+    if (sig && estado().segundosTurno >= sig.t) {
+      const lugar = lugarLibre();
+      if (lugar >= 0) {
+        juego.agenda.shift();
+        const c = structuredClone(sig.c);
+        c.lugar = lugar;
+        c.llegaEn = SEG_CAMINAR;
+        c.estado = 'llegando';
+        juego.clientes.push(c);
+        emitir('cambio');
+      }
+    }
+  }
   // Llegadas (dejan de llegar 15 s antes de cerrar)
   juego.proximaLlegada -= dt;
+  if (juego.agenda) juego.proximaLlegada = 999;
   const quedaTiempo = sinfin || estado().segundosTurno < CONFIG.duracionTurnoSegundos - 15;
   if (juego.proximaLlegada <= 0 && quedaTiempo) {
     const lugar = lugarLibre();
@@ -455,6 +485,7 @@ function ciclo(ahora) {
   if (cerrando && juego.clientes.length === 0) {
     juego.abierto = false;
     if (juego.red) { emitir('cambio'); emitir('finCoop', { ...estado().hoy }); return; }
+    if (estado().duelo) { emitir('cambio'); emitir('finDuelo', { ...estado().duelo, ganado: estado().hoy.ganado }); return; }
     let logros = [];
     actualizar((e) => {
       e.records.mejorDia = Math.max(e.records.mejorDia, e.hoy.ganado - e.hoy.insumos);
