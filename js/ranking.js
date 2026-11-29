@@ -75,6 +75,17 @@ export function tieneNombre() {
 
 export function ponerNombre(nombre) {
   escribir(CLAVE_JUGADOR, { ...jugador(), nombre });
+  window.dispatchEvent(new Event('jugador:nombre')); // enlinea.js entra al vestíbulo con el nombre nuevo
+}
+
+/** El id al azar de este jugador (el mismo de la tabla). */
+export function idJugador() {
+  return jugador().id;
+}
+
+/** El personaje como va a la tabla (y a las salas de jugar con amigos), o null. */
+export function miPersonaje() {
+  return personajeParaTabla();
 }
 
 /** Quita espacios de más y caracteres invisibles; máximo 20 letras. */
@@ -258,7 +269,7 @@ async function enviarPerfil() {
 // ---------- Ventana de la tabla ----------
 
 /** Pide el nombre. Devuelve true si quedó guardado. */
-async function pedirNombre() {
+export async function pedirNombre() {
   const cont = document.createElement('div');
   cont.innerHTML = `
     <p style="text-align:center">${t('¿Con qué nombre quieres aparecer en la tabla?')}</p>
@@ -322,7 +333,7 @@ function filasHTML(filas, miId, v, dibujar) {
   if (!filas.length) return `${nota}<p class="ranking-vacio">${t('Todavía no hay nadie.')} ${v.vacio}</p>`;
   const medallas = ['🥇', '🥈', '🥉'];
   return `${nota}<ol class="ranking-lista">${filas.map((f, i) => `
-    <li class="${f.jugador_id === miId ? 'yo' : ''}">
+    <li class="${f.jugador_id === miId ? 'yo' : ''}" data-id="${escapar(f.jugador_id)}">
       <button class="ranking-fila" data-i="${i}" aria-label="${escapar(t('Ver el perfil de {nombre}', { nombre: f.nombre }))}">
         <span class="ranking-pos">${medallas[i] ?? i + 1}</span>
         ${carita(f, dibujar)}
@@ -390,6 +401,27 @@ async function abrirPerfil(fila) {
     <div class="perfil-figura">${figura(fila.personaje)}</div>
     <div class="perfil-datos"><p class="ranking-vacio">${t('Cargando…')} ⏳</p></div>`;
   const datos = cont.querySelector('.perfil-datos');
+  // Conectado ahorita: se puede invitar a jugar (sala.js)
+  if (!soyYo) {
+    const red = await import('./enlinea.js');
+    const linea = document.createElement('div');
+    linea.className = 'perfil-enlinea';
+    const pintarLinea = () => {
+      const est = red.estadoDe(id);
+      linea.hidden = !est;
+      if (!est) return;
+      linea.innerHTML = est.libre
+        ? `<span>🟢 ${t('En línea')}</span><button class="btn btn-primario" id="pf-invitar">🎮 ${t('Invitar a jugar')}</button>`
+        : `<span>🍳 ${t('En línea · atendiendo su crepería')}</span>`;
+      linea.querySelector('#pf-invitar')?.addEventListener('click', async () => {
+        const { invitar } = await import('./sala.js');
+        invitar({ id, nombre: fila.nombre });
+      });
+    };
+    pintarLinea();
+    red.alCambiarEnLinea(() => { if (linea.isConnected) pintarLinea(); });
+    cont.insertBefore(linea, datos);
+  }
 
   mostrarModal({
     titulo: fila.nombre, // va como texto, no como HTML
@@ -443,6 +475,7 @@ export async function abrirRanking({ conservar = false } = {}) {
       <button data-valor="sinfin">♾️ ${t('Sin fin')}</button>
     </div>
     <div id="rk-cuerpo" class="ranking-cuerpo"><p class="ranking-vacio">${t('Cargando…')} ⏳</p></div>
+    <p class="ranking-enlinea" hidden></p>
     <p class="ranking-pie">${t('Juegas como {nombre}', { nombre: `<b>${escapar(jugador().nombre)}</b>` })} ·
       <button class="btn-enlace" id="rk-nombre">${t('cambiar nombre')}</button></p>`;
   const cuerpo = cont.querySelector('#rk-cuerpo');
@@ -469,6 +502,7 @@ export async function abrirRanking({ conservar = false } = {}) {
     const filas = [...cache[v.tabla]].sort((a, b) => b[v.orden] - a[v.orden]).slice(0, 50)
       .map((f) => (f.personaje && f.jugador_id !== jugador().id ? f : { ...f, personaje: personajeDe(f.jugador_id) || f.personaje }));
     cuerpo.innerHTML = filasHTML(filas, jugador().id, v, caritaDesdeTabla);
+    marcarEnLinea();
     cuerpo.querySelectorAll('.ranking-fila').forEach((b) => b.addEventListener('click', () => {
       sonidos.click();
       abrirPerfil(filas[b.dataset.i]);
@@ -494,6 +528,34 @@ export async function abrirRanking({ conservar = false } = {}) {
   if (!conservar) for (const k of Object.keys(cache)) delete cache[k];
   mostrarModal({ titulo: `🏆 ${t('Tabla en línea')}`, contenido: cont, botones: [{ texto: t('Cerrar'), clase: 'btn-primario' }] });
   pintar();
+}
+
+// ---------- Quién está conectado (enlinea.js) ----------
+
+let red = null; // enlinea.js, se carga con la primera tabla (se importan uno al otro)
+
+/** Pone el puntito verde a los que están conectados y cuántos hay. */
+function marcarEnLinea() {
+  if (!red) {
+    import('./enlinea.js').then((m) => {
+      red = m;
+      red.iniciarEnLinea();
+      red.alCambiarEnLinea(marcarEnLinea);
+      marcarEnLinea();
+    });
+    return;
+  }
+  document.querySelectorAll('.ranking-lista li[data-id]').forEach((li) => {
+    const est = red.estadoDe(li.dataset.id);
+    li.classList.toggle('en-linea', Boolean(est));
+    li.classList.toggle('libre', Boolean(est?.libre));
+  });
+  const pie = document.querySelector('.ranking-enlinea');
+  if (pie) {
+    const n = red.cuantosEnLinea();
+    pie.hidden = !n;
+    pie.textContent = n === 1 ? `🟢 ${t('{n} jugador conectado ahorita', { n })}` : `🟢 ${t('{n} jugadores conectados ahorita', { n })}`;
+  }
 }
 
 // ---------- Arranque ----------

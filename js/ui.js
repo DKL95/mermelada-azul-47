@@ -77,9 +77,9 @@ export function mostrarModal({ titulo, contenido, botones = [{ texto: t('Cerrar'
 }
 
 /** Cierra la ventana abierta como si tocaran fuera (tecla Esc).
- *  Las que no se cierran al tocar fuera, tampoco con esto. */
-export function cerrarModal() {
-  if (!cerrarActual || !cerrableActual) return false;
+ *  Las que no se cierran al tocar fuera, tampoco con esto (salvo con forzar). */
+export function cerrarModal({ forzar = false } = {}) {
+  if (!cerrarActual || (!cerrableActual && !forzar)) return false;
   cerrarActual(null);
   return true;
 }

@@ -13,6 +13,8 @@ import { EVENTOS } from './data/eventos.js';
 import { avisarLogros } from './tienda.js';
 import { pantallaInicio, bienvenida, revisarSorpresa, sorpresaDesbloqueada, abrirCarta, creditos, esRomantica, nombreCreperia } from './romance.js';
 import { abrirRanking } from './ranking.js';
+import { iniciarEnLinea } from './enlinea.js';
+import './sala.js'; // escucha invitaciones para jugar con amigos
 import { chispitas, suscribirCartera, iconoChispita, abrirTiendaChispitas, premioDiario, regaloPorLogros, ganarChispitas } from './cartera.js';
 import { LOGROS, chispitasDe } from './data/logros.js';
 import { personaje, editarPersonaje } from './personaje.js';
@@ -409,6 +411,15 @@ iniciar();
 // Pantalla de inicio (con PIN si está configurado), bienvenida,
 // cartita sorpresa pendiente y tutorial de la primera vez.
 (async () => {
+  try {
+    await arranque();
+  } finally {
+    // Ya pasó la bienvenida: ahora sí puede recibir invitaciones para jugar con amigos
+    iniciarEnLinea();
+  }
+})();
+
+async function arranque() {
   await pantallaInicio();
   await bienvenida();
   if (!personaje()) await editarPersonaje({ primeraVez: true });
@@ -419,4 +430,4 @@ iniciar();
     cambiarPestana('venta');
     iniciarTutorial();
   }
-})();
+}

@@ -370,3 +370,58 @@
 .con-teclado .opcion-crepa { counter-increment: tecla; }
 .con-teclado #controles :is(.chip-masa, .btn-ingrediente, .btn-doblado):nth-of-type(-n+9)::after,
 .con-teclado .opcion-crepa:nth-of-type(-n+9)::after { content: counter(tecla); }
+
+/* ----- Jugar con amigos (sala.js) ----- */
+.botones-extra { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.botones-extra .btn-sinfin { margin-top: 0; }
+.btn-amigos { background: linear-gradient(135deg, #2EC4B6, #3DA5FF); color: #FFFFFF; font-weight: 700; box-shadow: var(--sombra); }
+.menu-amigos { display: flex; flex-direction: column; gap: 8px; }
+.opcion-amigos {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px;
+  border: 2px solid var(--fondo-2); border-radius: var(--radio-chico); background: var(--blanco);
+  color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+}
+.opcion-amigos:active { border-color: var(--primario); }
+@media (hover: hover) and (pointer: fine) { .opcion-amigos:hover { border-color: var(--primario); } }
+.opcion-amigos > span { flex: 0 0 auto; font-size: 28px; }
+.opcion-amigos b, .sala-modo b { font-size: 16px; }
+.opcion-amigos small, .sala-modo small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--texto-suave); }
+.campo-codigo { text-align: center; letter-spacing: 0.3em; font-weight: 700; text-transform: uppercase; }
+.sala { display: flex; flex-direction: column; gap: 12px; }
+.sala-modo { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radio-chico); background: var(--blanco); }
+.sala-modo > span { font-size: 28px; }
+.sala-codigo { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; text-align: center; }
+.sala-codigo > span { flex: 1 0 100%; font-size: 13px; color: var(--texto-suave); }
+.sala-codigo > b { font-size: 32px; letter-spacing: 0.18em; color: var(--texto); }
+.sala-jugadores { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.sala-jugador {
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 6px; border-radius: var(--radio-chico); background: var(--blanco); text-align: center;
+}
+.sala-jugador.yo { box-shadow: inset 0 0 0 2px var(--candy); }
+.sala-jugador .ranking-cara { flex: 0 0 auto; width: 56px; height: 56px; }
+.sala-jugador b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.sala-jugador small { font-size: 12px; color: var(--texto-suave); }
+.sala-jugador.vacio { opacity: 0.75; border: 2px dashed var(--fondo-2); background: none; }
+.sala-jugador.vacio b { white-space: normal; font-weight: 600; font-size: 13px; }
+.sala-vs { flex: 0 0 auto; font-size: 22px; }
+.sala-estado { margin: 0; text-align: center; font-size: 14px; color: var(--texto-suave); min-height: 1.4em; }
+.puntos-espera i { font-style: normal; animation: parpadeo 1.2s infinite; }
+.puntos-espera i:nth-child(2) { animation-delay: 0.2s; }
+.puntos-espera i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes parpadeo { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+.modal-botones .btn:disabled { opacity: 0.5; }
+/* Quién está conectado en la tabla en línea */
+.ranking-lista li.en-linea .ranking-cara { position: relative; overflow: visible; }
+.ranking-lista li.en-linea .ranking-cara::after {
+  content: ''; position: absolute; right: -1px; bottom: -1px; width: 12px; height: 12px;
+  border-radius: 50%; background: #F6B93B; box-shadow: 0 0 0 2px var(--blanco);
+}
+.ranking-lista li.en-linea.libre .ranking-cara::after { background: #2BB673; }
+.ranking-lista li.en-linea .ranking-cara svg { border-radius: 50%; }
+.ranking-enlinea { margin: 10px 0 0; text-align: center; font-size: 13px; font-weight: 600; color: #1E8F59; }
+.perfil-enlinea {
+  flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 12px; border-radius: var(--radio-chico); background: var(--blanco); font-size: 14px; font-weight: 600;
+}
+.perfil-enlinea .btn { min-height: 40px; }

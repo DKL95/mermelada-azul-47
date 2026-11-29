@@ -4,7 +4,7 @@
    (cómodo mientras desarrollamos); si no, se usa la copia guardada.
    Cambia VERSION_CACHE cuando publiques una versión nueva.
    ============================================================ */
-const VERSION_CACHE = 'creperia-v45';
+const VERSION_CACHE = 'creperia-v46';
 
 // Archivos mínimos para que el juego arranque sin conexión
 const ARCHIVOS = [
@@ -30,6 +30,8 @@ const ARCHIVOS = [
   './js/romance.js',
   './js/tutorial.js',
   './js/ranking.js',
+  './js/enlinea.js',
+  './js/sala.js',
   './js/cartera.js',
   './js/genero.js',
   './js/personaje.js',

@@ -24,6 +24,7 @@ import { abrirBoutique } from './boutique.js';
 import { svgFachada, svgCalle, svgMostrador, svgVecino } from './escenario.js';
 import { decoracion } from './local.js';
 import { empezarSinFin, puedeJugarSinFin, rendirse } from './sinfin.js';
+import { abrirMultijugador } from './sala.js';
 import { PESOS, NOMBRES_PARTES } from './calificacion.js';
 import { crepaDoblada, iconosPedido, iconoIngrediente } from './dibujos.js';
 import { IMPACIENCIA, SE_VA, GRACIAS, alAzar } from './data/mensajes.js';
@@ -108,12 +109,16 @@ function pintarAvisoZona() {
     el.innerHTML = `<button class="btn btn-primario btn-abrir" id="btn-abrir">${texto}</button>
       <span class="sub-abrir">${t('Día {n}', { n: e.dia })}</span>
       ${ev ? `<div class="tarjeta-evento"><b>${ev.emoji} ${ev.nombre}</b><small>${ev.descripcion}</small></div>` : ''}
-      ${puedeJugarSinFin() ? `<button class="btn btn-sinfin" id="btn-sinfin">♾️ ${t('Modo sin fin')}</button>` : ''}`;
+      ${puedeJugarSinFin() ? `<div class="botones-extra">
+        <button class="btn btn-sinfin" id="btn-sinfin">♾️ ${t('Modo sin fin')}</button>
+        ${CONFIG.tablaEnLinea ? `<button class="btn btn-amigos" id="btn-amigos">👫 ${t('Jugar con amigos')}</button>` : ''}
+      </div>` : ''}`;
     el.querySelector('#btn-abrir').addEventListener('click', () => {
       abrir();
       if (ev) aviso(`${ev.emoji} ${t('Hoy: {evento}', { evento: ev.nombre })}`);
     });
     el.querySelector('#btn-sinfin')?.addEventListener('click', () => empezarSinFin());
+    el.querySelector('#btn-amigos')?.addEventListener('click', () => abrirMultijugador());
   } else if (e.sinfin) {
     el.innerHTML = '';
   } else if (diaTerminado()) {
