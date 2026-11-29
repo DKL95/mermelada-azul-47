@@ -1348,4 +1348,15 @@ export default {
   "Toca a un jugador conectado 🟢 para invitarlo": "Touche un joueur en ligne 🟢 pour l'inviter",
   "Tú": "Toi",
   "Unirme con código": "Rejoindre avec un code",
+  // Co-op (coop.js)
+  "¡A trabajar en equipo con {nombre}!": "Au travail en équipe avec {nombre} !",
+  "¡Terminó el día en equipo!": "La journée en équipe est finie !",
+  "{nombre} terminó la partida": "{nombre} a terminé la partie",
+  "Ese cliente ya estaba atendido: la crepa regresó a tu charola": "Ce client était déjà servi : la crêpe est revenue sur ton plateau",
+  "Ganaron juntos": "Gagné ensemble",
+  "Se acaba para los dos y se reparte lo que llevan ganado.": "La partie se termine pour vous deux et vos gains sont partagés.",
+  "Se perdió la conexión con {nombre}": "Connexion perdue avec {nombre}",
+  "Se sumó a tu dinero. Tu día normal sigue igual.": "C'est ajouté à ton argent. Ta journée normale ne change pas.",
+  "tú": "toi",
+  "Tu mitad": "Ta moitié",
 };

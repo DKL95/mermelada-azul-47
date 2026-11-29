@@ -1348,4 +1348,15 @@ export default {
   "Toca a un jugador conectado 🟢 para invitarlo": "オンラインの人 🟢 をタップしてさそおう",
   "Tú": "あなた",
   "Unirme con código": "コードで参加",
+  // Co-op (coop.js)
+  "¡A trabajar en equipo con {nombre}!": "{nombre}とチームでがんばろう！",
+  "¡Terminó el día en equipo!": "チームでの一日が終わったよ！",
+  "{nombre} terminó la partida": "{nombre}がゲームを終了しました",
+  "Ese cliente ya estaba atendido: la crepa regresó a tu charola": "そのお客さんはもう接客ずみ：クレープはトレーにもどりました",
+  "Ganaron juntos": "ふたりのかせぎ",
+  "Se acaba para los dos y se reparte lo que llevan ganado.": "ふたりともここで終了し、それまでのかせぎを分けます。",
+  "Se perdió la conexión con {nombre}": "{nombre}との接続が切れました",
+  "Se sumó a tu dinero. Tu día normal sigue igual.": "あなたのお金に加わりました。いつもの一日はそのままです。",
+  "tú": "あなた",
+  "Tu mitad": "あなたの半分",
 };

@@ -8,7 +8,7 @@ import { CONFIG } from './config.js';
 import { estado, suscribir, actualizar } from './state.js';
 import { mostrarModal, aviso, dinero, rebotar } from './ui.js';
 import { sonidos } from './audio.js';
-import { juego, on, abrir, tomarPedido, entregar, siguienteDia, diaTerminado, agregarBebida, LUGARES, MAX_BEBIDA } from './turno.js';
+import { juego, on, abrir, tomarPedido, entregar, siguienteDia, diaTerminado, agregarBebida, lugares, MAX_BEBIDA } from './turno.js';
 import { abrirTienda, abrirLogros } from './tienda.js';
 import { INGREDIENTES, COMBOS, disponibles, comboDisponible } from './data/ingredientes.js';
 import { nivel } from './data/mejoras.js';
@@ -25,6 +25,7 @@ import { svgFachada, svgCalle, svgMostrador, svgVecino } from './escenario.js';
 import { decoracion } from './local.js';
 import { empezarSinFin, puedeJugarSinFin, rendirse } from './sinfin.js';
 import { abrirMultijugador } from './sala.js';
+import { salirCoop } from './coop.js';
 import { PESOS, NOMBRES_PARTES } from './calificacion.js';
 import { crepaDoblada, iconosPedido, iconoIngrediente } from './dibujos.js';
 import { IMPACIENCIA, SE_VA, GRACIAS, alAzar } from './data/mensajes.js';
@@ -33,6 +34,8 @@ import { t } from './idioma.js';
 let raiz = null, $zona = null;
 const elementos = new Map();   // id de cliente → elemento en pantalla
 const POS_LUGAR = [22, 50, 78]; // % horizontal de cada lugar frente al mostrador
+const POS_LUGAR_COOP = [10, 30, 50, 70, 90]; // en co-op caben 5
+const posLugar = (i) => (lugares() > 3 ? POS_LUGAR_COOP : POS_LUGAR)[i] ?? 50;
 
 /** Se llama una sola vez al arrancar el juego. */
 export function montar(contenedor) {
@@ -84,7 +87,7 @@ export function montar(contenedor) {
     abrirTienda();
   });
   raiz.querySelector('#btn-boutique').addEventListener('click', () => abrirBoutique());
-  raiz.querySelector('#btn-rendirse').addEventListener('click', () => { sonidos.click(); rendirse(); });
+  raiz.querySelector('#btn-rendirse').addEventListener('click', () => { sonidos.click(); if (estado().coop) salirCoop(); else rendirse(); });
   raiz.querySelector('#barra-bebidas').addEventListener('click', prepararBebida);
   raiz.querySelector('#svg-mostrador').addEventListener('click', (ev) => { if (ev.target.closest('#perrita')) acariciarPerrita(); });
   pintarDecorado();
@@ -148,7 +151,8 @@ function pintarChef() {
 function sincronizar() {
   pintarAvisoZona();
   pintarChef();
-  raiz.querySelector('#btn-rendirse').hidden = !(estado().sinfin && juego.abierto);
+  raiz.querySelector('#btn-rendirse').hidden = !((estado().sinfin || estado().coop) && juego.abierto);
+  $zona.classList.toggle('cinco-lugares', lugares() > 3);
   const vivos = new Set(juego.clientes.map((c) => c.id));
 
   // Quitar a los que ya se fueron
@@ -168,7 +172,7 @@ function crearElemento(c) {
   el.className = 'cliente caminando' + (c.tipo === 'nino' ? ' nino' : '');
   el.dataset.tipo = c.tipo; // cada tipo espera a su manera (ver escenas.css)
   el.dataset.tecla = c.lugar + 1; // teclas 1, 2 y 3 (teclado.js)
-  el.style.left = (c.lugar < LUGARES / 2 ? -20 : 120) + '%'; // entra por el lado más cercano
+  el.style.left = (c.lugar < lugares() / 2 ? -20 : 120) + '%'; // entra por el lado más cercano
   el.innerHTML = `
     <div class="sobre-cabeza"></div>
     <div class="cuerpo-cliente">${dibujarCliente(c, 'normal')}</div>`;
@@ -176,7 +180,7 @@ function crearElemento(c) {
   $zona.appendChild(el);
   elementos.set(c.id, el);
   // Al siguiente cuadro empieza a caminar hacia su lugar
-  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.left = POS_LUGAR[c.lugar] + '%'; }));
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.left = posLugar(c.lugar) + '%'; }));
   el.dataset.emocion = 'normal';
   return el;
 }
@@ -340,7 +344,8 @@ function abrirTarjeta(c) {
     ev.stopPropagation();
     tomarPedido(c);
     cerrarTarjeta();
-    aviso(`${t('Comanda #{n} a la cocina', { n: c.numero })} 🧾`);
+    // En co-op, al invitado el número se lo da el anfitrión (llega en un momento)
+    if (c.numero) aviso(`${t('Comanda #{n} a la cocina', { n: c.numero })} 🧾`);
   });
   $zona.appendChild(tarjeta);
 }
@@ -384,7 +389,7 @@ async function elegirCrepaPara(c) {
 //  Cobro: monedas volando a la barra de dinero
 // ============================================================
 
-function animarCobro({ cliente, total, puntos, resultado, bonos, faltoBebida }) {
+function animarCobro({ cliente, total, puntos, resultado, bonos, faltoBebida, quien }) {
   if (faltoBebida) aviso(`☕ ${t('¡Faltó su bebida! Prepárala en la barra antes de entregar')}`);
   const el = elementos.get(cliente.id);
   const app = document.getElementById('app');
@@ -422,7 +427,9 @@ function animarCobro({ cliente, total, puntos, resultado, bonos, faltoBebida }) 
   const pantalla = raiz.querySelector('#pantalla-caja');
   if (pantalla) pantalla.textContent = dinero(total);
 
-  if (resultado) setTimeout(() => mostrarCalificacion(cliente, resultado, bonos, estado().sinfin ? puntos : null), 900);
+  // En co-op, la tarjeta de calificación solo sale con tus crepas
+  const mia = !juego.red || !quien || quien === juego.red.yo;
+  if (resultado?.partes && mia) setTimeout(() => mostrarCalificacion(cliente, resultado, bonos, estado().sinfin ? puntos : null), 900);
 }
 
 /** Estrellitas en texto: llenas y vacías */

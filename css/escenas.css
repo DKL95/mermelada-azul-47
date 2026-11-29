@@ -1418,3 +1418,7 @@
   .vecino.der { right: 0; }
   .vecino svg { width: 100%; height: 100%; display: block; }
 }
+
+/* Co-op: caben 5 clientes frente al mostrador (más angostitos) */
+.zona-clientes.cinco-lugares .cliente { width: 19%; max-width: 110px; }
+.zona-clientes.cinco-lugares .sobre-cabeza { transform: translateX(-50%) scale(0.85); transform-origin: 50% 100%; }

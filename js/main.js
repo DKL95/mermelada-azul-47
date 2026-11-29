@@ -72,9 +72,10 @@ function pintarBarra(e) {
     $('#valor-dinero').textContent = dinero(e.dinero);
     ultimo.dinero = e.dinero;
   }
-  if (ultimo.dia !== e.dia) {
-    $('#valor-dia').textContent = e.dia;
-    ultimo.dia = e.dia;
+  const dia = e.coop ? '🤝' : e.dia; // en co-op no es un día de tu partida
+  if (ultimo.dia !== dia) {
+    $('#valor-dia').textContent = dia;
+    ultimo.dia = dia;
   }
   const rep = Math.round(e.reputacion * 2) / 2; // de media en media estrella
   if (ultimo.rep !== rep) {

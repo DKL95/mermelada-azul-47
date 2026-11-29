@@ -1348,4 +1348,15 @@ export default {
   "Toca a un jugador conectado 🟢 para invitarlo": "접속 중인 플레이어 🟢 를 눌러 초대해요",
   "Tú": "나",
   "Unirme con código": "코드로 참가",
+  // Co-op (coop.js)
+  "¡A trabajar en equipo con {nombre}!": "{nombre}님과 한 팀으로 일해요!",
+  "¡Terminó el día en equipo!": "함께한 하루가 끝났어요!",
+  "{nombre} terminó la partida": "{nombre}님이 게임을 끝냈어요",
+  "Ese cliente ya estaba atendido: la crepa regresó a tu charola": "그 손님은 이미 받았어요: 크레페가 쟁반으로 돌아왔어요",
+  "Ganaron juntos": "함께 번 돈",
+  "Se acaba para los dos y se reparte lo que llevan ganado.": "둘 다 여기서 끝나고 지금까지 번 돈을 나눠요.",
+  "Se perdió la conexión con {nombre}": "{nombre}님과 연결이 끊겼어요",
+  "Se sumó a tu dinero. Tu día normal sigue igual.": "내 돈에 더해졌어요. 평소 하루는 그대로예요.",
+  "tú": "나",
+  "Tu mitad": "내 몫(절반)",
 };

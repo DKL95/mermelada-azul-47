@@ -16,6 +16,7 @@
      import { abrirMultijugador, invitar } from './sala.js';
    ============================================================ */
 import { CONFIG } from './config.js';
+import { estado } from './state.js';
 import { mostrarModal, aviso, cerrarModal } from './ui.js';
 import { sonidos } from './audio.js';
 import { t } from './idioma.js';
@@ -274,6 +275,7 @@ async function mostrarSala() {
   s.canal.on('empezar', (d) => {
     if (s.anfitrion || s.cerrada) return;
     s.modo = modoValido(d?.modo) || s.modo;
+    s.dia = Number(d?.dia) || 1;
     s.empezo = true;
     cerrarModal({ forzar: true });
   });
@@ -291,7 +293,8 @@ async function mostrarSala() {
   if (s.anfitrion) {
     botones.push({ texto: `${t('Empezar')} ▶️`, clase: 'btn-primario', valor: 'empezar', alTocar: () => {
       if (!s.completa()) { aviso(t('Falta el otro jugador')); return false; }
-      s.canal.enviar('empezar', { modo: s.modo });
+      s.dia = estado().dia; // se juega con el día del anfitrión
+      s.canal.enviar('empezar', { modo: s.modo, dia: s.dia });
       s.empezo = true;
       return true;
     } });
@@ -308,7 +311,12 @@ async function mostrarSala() {
 
 /** Ya están los dos y el anfitrión tocó «Empezar». */
 async function empezarPartida(s) {
-  // La partida en pareja llega en la siguiente fase; por ahora solo se confirma que se conectaron.
+  if (s.modo === 'coop') {
+    const { iniciarCoop } = await import('./coop.js');
+    iniciarCoop(s, { dia: s.dia });
+    return;
+  }
+  // Los duelos llegan en la siguiente fase; por ahora solo se confirma que se conectaron.
   const m = MODOS[s.modo] || MODOS.coop;
   s.salir();
   await mostrarModal({

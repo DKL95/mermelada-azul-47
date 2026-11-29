@@ -11,6 +11,11 @@
      on('horaPico', fn)  empezó la hora pico
      on('bebidas', fn)   cambió lo que hay en la barra de bebidas
      on('finDia', fn)    terminó el día
+     on('finCoop', fn)   terminó el día en co-op (coop.js; en lugar de finDia)
+
+   Co-op (coop.js pone juego.red): el anfitrión lleva el reloj y los
+   clientes; el invitado solo los muestra y le manda sus acciones
+   (tomar pedido, entregar una crepa de su charola).
    ============================================================ */
 import { CONFIG } from './config.js';
 import { estado, actualizar, hoyNuevo } from './state.js';
@@ -27,6 +32,8 @@ import { esRomantica } from './romance.js';
 import { t } from './idioma.js';
 
 export const LUGARES = 3;           // clientes que caben frente al mostrador
+export const LUGARES_COOP = 5;      // en co-op caben más
+export const lugares = () => (juego.red ? LUGARES_COOP : LUGARES);
 export const MAX_BEBIDA = 2;        // vasos listos de cada bebida
 const SEG_CAMINAR = 2.4;            // lo que tarda en llegar caminando
 const SEG_DESPEDIDA = 2.6;          // lo que se queda antes de irse
@@ -44,11 +51,14 @@ export const juego = {
   novioVino: false,
   enHoraPico: false,
   forzarTipo: null,   // el siguiente cliente será de este tipo (famosa o pruebas)
+  red: null,          // co-op: { rol: 'anfitrion'|'invitado', yo, enviar(evento, datos) } (coop.js)
 };
 
 const oyentes = {};
 export function on(nombre, fn) { (oyentes[nombre] ||= []).push(fn); }
 function emitir(nombre, datos) { (oyentes[nombre] || []).forEach((fn) => fn(datos)); }
+/** Para coop.js: el invitado avisa a sus pantallas lo que pasó en el teléfono del anfitrión. */
+export const emitirLocal = emitir;
 
 // ---------- Apertura y cierre ----------
 
@@ -77,6 +87,9 @@ export function abrirSinFin() {
   sonidos.campana();
   emitir('cambio');
 }
+
+/** Co-op: se abre igual que el sin fin (el estado temporal ya debe estar puesto). */
+export const abrirCoop = abrirSinFin;
 
 /** Quita una vida; con la última, se acaba la partida. */
 function perderVida(e) {
@@ -153,6 +166,8 @@ export function comandas() {
 
 export function tomarPedido(c) {
   if (c.estado !== 'pidiendo') return;
+  // Co-op: el invitado se lo pide al anfitrión (el número de comanda lo pone él)
+  if (juego.red?.rol === 'invitado') { juego.red.enviar('tomar', { id: c.id }); return; }
   c.estado = 'esperando';
   c.numero = juego.siguienteNumero++;
   sonidos.pop();
@@ -178,6 +193,15 @@ export function entregar(c, indice) {
   if (c.estado !== 'esperando') return;
   const enCharola = estado().charola[indice];
   if (!enCharola) return;
+  actualizar((e) => { e.charola.splice(indice, 1); });
+  // Co-op: el invitado se la manda al anfitrión, que califica y cobra
+  if (juego.red?.rol === 'invitado') { juego.red.enviar('entregar', { id: c.id, crepa: enCharola }); return; }
+  cobrar(c, enCharola, juego.red?.yo ?? null);
+}
+
+/** Califica una crepa y le cobra al cliente. quien: el id del jugador que la entregó (co-op). */
+export function cobrar(c, enCharola, quien = null) {
+  if (c.estado !== 'esperando') return;
 
   // Si pidió bebida y hay un vaso listo, se la llevamos también
   const crepa = { ...enCharola };
@@ -219,7 +243,6 @@ export function entregar(c, indice) {
       if (r.pct >= 95) sf.perfectas += 1;
       if (r.estrellas <= 1) perderVida(e);
     }
-    e.charola.splice(indice, 1);
     e.dinero += total;
     e.hoy.vendidas += 1;
     e.hoy.ventas += precio;
@@ -239,16 +262,17 @@ export function entregar(c, indice) {
     e.reputacion = limitar(e.reputacion + cambio);
 
     guardarResena(e, c, r);
-    if (e.sinfin) return; // los logros del sin fin se revisan al terminar la partida (sinfin.js)
+    if (e.sinfin || e.coop) return; // los logros del sin fin se revisan al terminar la partida (sinfin.js); en co-op no hay
     logros = revisarLogros(e, { momento: 'entrega' });
     e.hoy.logros.push(...logros.map((l) => l.id));
   });
-  ganarChispitas(bonos.reduce((s, b) => s + (b.chispitas || 0), 0));
+  // En co-op, las Chispitas de una crepa del otro jugador se las da su teléfono (coop.js)
+  if (!juego.red || quien === juego.red.yo) ganarChispitas(bonos.reduce((s, b) => s + (b.chispitas || 0), 0));
   c.estado = 'atendido';
   c.resultado = r;
   c.salidaEn = SEG_DESPEDIDA + 1.5; // se queda un poco más para reaccionar
   sonidos.ching();
-  emitir('cobro', { cliente: c, total, puntos, resultado: r, bonos, faltoBebida: bebida && !conBebida });
+  emitir('cobro', { cliente: c, total, puntos, resultado: r, bonos, faltoBebida: bebida && !conBebida, quien });
   if (logros.length) emitir('logros', logros);
   emitir('cambio');
 }
@@ -310,12 +334,13 @@ function intervaloLlegada() {
   seg *= 1.25 - 0.1 * e.reputacion;
   seg *= multIntervalo(e) * (evento(e.evento)?.llegadas || 1);
   if (juego.enHoraPico) seg *= HORA_PICO.llegadas;
-  return Math.max(8, seg);
+  if (juego.red) seg *= 0.65; // co-op: son dos cocinando
+  return Math.max(juego.red ? 6 : 8, seg);
 }
 
 function lugarLibre() {
   const ocupados = new Set(juego.clientes.map((c) => c.lugar));
-  const libres = [...Array(LUGARES).keys()].filter((i) => !ocupados.has(i));
+  const libres = [...Array(lugares()).keys()].filter((i) => !ocupados.has(i));
   return libres.length ? libres[Math.floor(Math.random() * libres.length)] : -1;
 }
 
@@ -325,7 +350,10 @@ function ciclo(ahora) {
   requestAnimationFrame(ciclo);
   const dt = Math.min(0.25, (ahora - (ultimo || ahora)) / 1000);
   ultimo = ahora;
-  if (!juego.abierto || juego.pausas > 0 || document.hidden) return;
+  if (!juego.abierto || document.hidden) return;
+  // En co-op el día no se pausa con las ventanas (el otro sigue jugando)
+  if (juego.pausas > 0 && !juego.red) return;
+  if (juego.red?.rol === 'invitado') { cicloInvitado(dt); return; }
 
   // Reloj del día (se guarda cada medio segundo, no en cada cuadro)
   const cerrando = diaTerminado();
@@ -362,7 +390,7 @@ function ciclo(ahora) {
   }
 
   // El novio pasa a verte a media tarde (algunos días)
-  if (!sinfin && juego.novioHoy && !juego.novioVino && avance > 0.5 && !juego.forzarTipo && estado().dia >= 2 && esRomantica()) {
+  if (!sinfin && !juego.red && juego.novioHoy && !juego.novioVino && avance > 0.5 && !juego.forzarTipo && estado().dia >= 2 && esRomantica()) {
     juego.forzarTipo = 'novio';
   }
   // Tutorial: el primer cliente llega rapidito y es tranquilo
@@ -426,6 +454,7 @@ function ciclo(ahora) {
   // Fin del día: ya es hora de cerrar y no queda nadie
   if (cerrando && juego.clientes.length === 0) {
     juego.abierto = false;
+    if (juego.red) { emitir('cambio'); emitir('finCoop', { ...estado().hoy }); return; }
     let logros = [];
     actualizar((e) => {
       e.records.mejorDia = Math.max(e.records.mejorDia, e.hoy.ganado - e.hoy.insumos);
@@ -436,6 +465,16 @@ function ciclo(ahora) {
     emitir('finDia');
     emitir('cambio');
   }
+}
+
+/** Co-op, teléfono del invitado: los clientes los mueve el anfitrión; aquí
+ *  solo baja la paciencia entre una actualización y otra (para las barras). */
+function cicloInvitado(dt) {
+  for (const c of juego.clientes) {
+    if (c.estado === 'pidiendo' || c.estado === 'esperando') c.paciencia = Math.max(0.01, c.paciencia - dt);
+  }
+  acumTic += dt;
+  if (acumTic >= 0.25) { acumTic = 0; emitir('tic'); }
 }
 
 requestAnimationFrame(ciclo);
