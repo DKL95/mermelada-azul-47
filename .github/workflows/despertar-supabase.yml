@@ -1,0 +1,33 @@
+# Consulta la tabla en línea cada 2 días para que Supabase (plan gratis)
+# registre actividad y no pause el proyecto. Solo lee: no cambia ningún dato.
+# Si la base no responde, esta tarea falla y GitHub lo avisa por correo.
+name: Mantener despierto Supabase
+
+on:
+  schedule:
+    - cron: '17 15 */2 * *'   # cada 2 días, 15:17 UTC (9:17 a.m. en Monterrey)
+  workflow_dispatch:           # botón para correrla a mano
+
+permissions:
+  contents: read
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Leer una fila de cada tabla
+        shell: bash
+        run: |
+          # La dirección y la clave pública salen de la configuración del juego
+          url=$(grep -oE "https://[a-z0-9]+\.supabase\.co" js/config.js | head -n 1)
+          clave=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" js/config.js | head -n 1)
+          if [ -z "$url" ] || [ -z "$clave" ]; then
+            echo "No encontré la dirección o la clave en js/config.js"; exit 1
+          fi
+          for tabla in tabla_jugadores tabla_sinfin tabla_duelos perfiles; do
+            curl --fail --silent --show-error --max-time 30 --retry 3 --retry-delay 10 \
+              --output /dev/null -H "apikey: $clave" "$url/rest/v1/$tabla?select=*&limit=1" || exit 1
+            echo "$tabla: responde"
+          done
